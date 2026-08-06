@@ -23,6 +23,18 @@
     </properties>
 
     <dependencies>
+        <!-- Prometheus Metrics Export -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
+        <!-- Micrometer Tracing (Gera e injeta o traceId no MDC para logs) -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing-bridge-brave</artifactId>
+        </dependency>
+
         <!-- Spring Boot Starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -55,7 +67,7 @@
             <artifactId>spring-kafka</artifactId>
         </dependency>
 
-        <!-- Resilience4j (Circuit Breaker, Retry, RateLimiter) -->
+        <!-- Resilience4j (Circuit Breaker, Retry, TimeLimiter) -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
@@ -81,7 +93,7 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-        
+
         <dependency>
             <groupId>org.springframework.kafka</groupId>
             <artifactId>spring-kafka-test</artifactId>

@@ -50,6 +50,23 @@ spring:
 server:
   port: 8080
 
+# Padronização do formato dos logs para exibir o TraceID e SpanID
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0 # 1.0 = 100% das requisições rastreadas (gera traceId no MDC)
 
 resilience4j:
   # 1. Configuração do TimeLimiter
