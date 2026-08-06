@@ -57,7 +57,10 @@ public class PixTransactionConsumer {
                 return;
             }
 
-            boolean partnerApproved = partnerBankClient.processTransaction(event);
+            // Usamos .get() ou .join() para aguardar o resultado retornado pelo CompletableFuture/TimeLimiter:
+            boolean partnerApproved = partnerBankClient.processTransaction(event).get();
+
+
             TransactionStatus finalStatus = partnerApproved ? TransactionStatus.SUCCESS : TransactionStatus.FAILED;
 
             if (transaction != null) {

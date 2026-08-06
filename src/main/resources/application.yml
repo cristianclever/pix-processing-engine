@@ -50,6 +50,36 @@ spring:
 server:
   port: 8080
 
+
+resilience4j:
+  # 1. Configuração do TimeLimiter
+  timelimiter:
+    instances:
+      partnerBank:
+        timeout-duration: 3500ms # Se o parceiro demorar mais de 3.5s, interrompe
+        cancel-running-future: true
+
+  # 2. Configuração do Retry
+  retry:
+    instances:
+      partnerBank:
+        max-attempts: 2 # No máximo 2 tentativas (1 original + 1 retry)
+        wait-duration: 500ms # Aguarda 500ms entre as tentativas
+        retry-exceptions:
+          - java.lang.RuntimeException
+
+  # 3. Configuração do Circuit Breaker
+  circuitbreaker:
+    instances:
+      partnerBank:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20 # Avalia as últimas 20 chamadas
+        minimum-number-of-calls: 5 # Exige pelo menos 5 chamadas para calcular a taxa
+        failure-rate-threshold: 50 # Se 50% das chamadas falharem, ABRE o circuito
+        wait-duration-in-open-state: 10000ms # Fica 10s ABERTO (bloqueando requisições) antes de testar recuperação (HALF-OPEN)
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+
 # Configurações customizadas do Outbox Publisher
 outbox:
   publisher:
