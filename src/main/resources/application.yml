@@ -34,18 +34,25 @@ spring:
       port: 6379
 
   # Configuração do Apache Kafka
+  # Configuração do Apache Kafka
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
       group-id: pix-processing-group
       auto-offset-reset: earliest
+      enable-auto-commit: false # Desabilita o auto-commit para usarmos Ack manual
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     producer:
+      acks: all # Garante que o Leader e TODAS as réplicas em sintonia (ISR) confirmem o recebimento
+      retries: 3 # Tentativas automáticas de reenvio em nível de rede/driver
+      properties:
+        enable.idempotence: true # Impede duplicação de mensagens produzidas pela mesma instância
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
     listener:
-      concurrency: 6 # Spawna 6 threads leitoras em paralelo (1 por partição do tópico)
+      concurrency: 6 # 6 threads leitoras em paralelo (1 por partição do tópico)
+      ack-mode: manual_immediate # O consumidor comita o offset no Kafka imediatamente ao chamar o Acknowledgment.acknowledge()
 
 server:
   port: 8080

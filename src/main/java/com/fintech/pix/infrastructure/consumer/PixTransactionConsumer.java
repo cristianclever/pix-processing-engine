@@ -11,6 +11,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,16 +30,18 @@ public class PixTransactionConsumer {
     private static final String REDIS_STATUS_PREFIX = "pix:status:";
     private static final String REDIS_LOCK_PREFIX = "pix:lock:";
 
+
+
     @KafkaListener(topics = "${app.kafka.topics.pix-requested}", groupId = "${spring.kafka.consumer.group-id}")
     @Transactional
     @SneakyThrows
-    public void consumeTransaction(String message) {
+    public void consumeTransaction(String message, Acknowledgment ack) {
         PartnerIntegrationEvent event = objectMapper.readValue(message, PartnerIntegrationEvent.class);
         String txId = event.getTransactionId();
 
         log.info("Received Kafka event for transactionId: {}", txId);
 
-        // Idempotency / Distributed Lock Check
+        // 1. Idempotência via Redis Lock
         Boolean lockAcquired = redisTemplate.opsForValue().setIfAbsent(
                 REDIS_LOCK_PREFIX + txId,
                 "LOCKED",
@@ -46,7 +49,8 @@ public class PixTransactionConsumer {
         );
 
         if (Boolean.FALSE.equals(lockAcquired)) {
-            log.warn("TransactionId {} is already being processed by another consumer. Skipping.", txId);
+            log.warn("TransactionId {} is already being processed. Skipping.", txId);
+            ack.acknowledge(); // Comita offset para liberar a mensagem duplicada
             return;
         }
 
@@ -54,12 +58,12 @@ public class PixTransactionConsumer {
             PixTransaction transaction = transactionRepository.findById(txId).orElse(null);
             if (transaction != null && transaction.getStatus() != TransactionStatus.PROCESSING) {
                 log.info("Transaction {} already has final status {}. Skipping.", txId, transaction.getStatus());
+                ack.acknowledge();
                 return;
             }
 
-            // Usamos .get() ou .join() para aguardar o resultado retornado pelo CompletableFuture/TimeLimiter:
+            // 2. Chamada protegida ao Mock via Resilience4j
             boolean partnerApproved = partnerBankClient.processTransaction(event).get();
-
 
             TransactionStatus finalStatus = partnerApproved ? TransactionStatus.SUCCESS : TransactionStatus.FAILED;
 
@@ -76,8 +80,20 @@ public class PixTransactionConsumer {
 
             log.info("TransactionId {} updated to status {}", txId, finalStatus);
 
+            // 3. CONFIRMAÇÃO MANUAL DE PROCESSAMENTO (ACK)
+            ack.acknowledge();
+
         } finally {
             redisTemplate.delete(REDIS_LOCK_PREFIX + txId);
         }
     }
+
+
+
+
+
+
+
+
+
 }
