@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: pix-processing-engine
+
+  # Habilita Virtual Threads (Java 21) para operações de I/O de alta concorrência
+  threads:
+    virtual:
+      enabled: true
+
+  # Configuração de conexão com o PostgreSQL
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bank_db
+    username: bank_user
+    password: bank_password
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+
+  # Configuração JPA / Hibernate
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  # Configuração de conexão com o Redis Cache
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  # Configuração do Apache Kafka
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: pix-processing-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      concurrency: 6 # Spawna 6 threads leitoras em paralelo (1 por partição do tópico)
+
+server:
+  port: 8080
+
+# Configurações customizadas do Outbox Publisher
+outbox:
+  publisher:
+    fixed-delay-ms: 500
+    batch-size: 50
+
+# Mapeamento dos nomes dos Tópicos Kafka
+app:
+  kafka:
+    topics:
+      pix-requested: pix-transactions-requested
+      pix-requested-retry: pix-transactions-requested-retry
+      pix-requested-dlq: pix-transactions-requested-dlq
