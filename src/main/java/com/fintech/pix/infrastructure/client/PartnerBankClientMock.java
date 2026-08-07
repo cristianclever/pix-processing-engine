@@ -30,7 +30,7 @@ public class PartnerBankClientMock {
 
             if (event.getTransactionId().contains("TIMEOUT")) {
                 try {
-                    Thread.sleep(10000);
+                    Thread.sleep(5000);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
